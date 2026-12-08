@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0A7C6E">
+  <meta name="description" content="TableTap kitchen display — live order queue with status transitions.">
+  <title>Kitchen display — TableTap</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;700;800&family=Alegreya:wght@500;700;800&family=Bebas+Neue&family=Merriweather:wght@400;700;900&family=BBH+Bogle&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/styles.css">
+
+  <style>
+    /* ---- Page-specific: kitchen shell ---- */
+    .kitchen-shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem calc(3rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Header bar: heading left, live pill + clock right */
+    .kitchen-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .kitchen-head .eyebrow { color: var(--orange); }
+
+    .kitchen-head-right {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    /* Connection pill — driven by a tiny enhancer at the bottom of <body> */
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.85rem;
+      font-family: var(--font-ui);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-radius: var(--r-pill);
+      background: var(--surface-3);
+      color: var(--ink-mute);
+      transition: background var(--dur), color var(--dur);
+    }
+    .conn-pill .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--ink-mute);
+      transition: background var(--dur), box-shadow var(--dur);
+    }
+    .conn-pill.online {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+    .conn-pill.online .dot {
+      background: var(--green);
+      box-shadow: 0 0 0 4px rgba(30,166,114,0.18);
+      animation: live-pulse 2s var(--ease) infinite;
+    }
+    .conn-pill.offline {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+    .conn-pill.offline .dot { background: var(--red); }
+
+    /* Running clock */
+    .kitchen-clock {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+      padding: 0.35rem 0.85rem;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-pill);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+
+    /* Filter chips row — reuse .filter from styles.css */
+    .kitchen-filters {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* Grid */
+    .kitchen-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+    @media (max-width: 480px) {
+      .kitchen-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Reduce motion for the pulse on very small screens to save battery */
+    @media (max-width: 480px) {
+      .conn-pill.online .dot { animation: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ============================== TOP BAR ============================== -->
+  <header class="topbar">
+    <a class="brand" href="/">TABLE<span>TAP</span></a>
+    <div class="top-actions">
+      <span id="staffName"></span>
+      <button class="button ghost small" id="logout" type="button">Log out</button>
+    </div>
+  </header>
+
+  <!-- ============================== KITCHEN ============================== -->
+  <main class="kitchen-shell">
+    <div class="kitchen-head">
+      <div>
+        <span class="eyebrow">LIVE ORDER QUEUE</span>
+        <h1>Kitchen display</h1>
+      </div>
+
+      <div class="kitchen-head-right">
+        <span class="conn-pill" id="connPill" aria-live="polite">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="connLabel">Connecting…</span>
+        </span>
+        <span class="kitchen-clock" id="clock" aria-hidden="true">--:--:--</span>
+      </div>
+    </div>
+
+    <div class="kitchen-filters" role="tablist" aria-label="Filter orders">
+      <button
+        class="filter active"
+        data-status="active"
+        type="button"
+        role="tab"
+        aria-selected="true"
+      >Active orders</button>
+      <button
+        class="filter"
+        data-status="all"
+        type="button"
+        role="tab"
+        aria-selected="false"
+      >All orders</button>
+    </div>
+
+    <div id="kitchenOrders" class="kitchen-grid" aria-live="polite"></div>
+  </main>
+
+  <!-- ============================== SCRIPTS ============================== -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/kitchen.js"></script>
+
+  <!--
+    Additive enhancers — kitchen.js remains the source of truth.
+    1. Live socket connection pill
+    2. Running clock (local time)
+    3. aria-selected sync on the filter tabs
+  -->
+  <script>
+    (function () {
+      /* ---- 1. Socket connection pill ----
+         The socket is created inside kitchen.js, so we hook the global
+         `io` factory and listen for connect/disconnect on every socket
+         instance that gets created. */
+      const pill = document.getElementById("connPill");
+      const label = document.getElementById("connLabel");
+      function setConn(state) {
+        if (!pill || !label) return;
+        pill.classList.remove("online", "offline");
+        pill.classList.add(state);
+        label.textContent =
+          state === "online" ? "Connected" :
+          state === "offline" ? "Reconnecting…" : "Connecting…";
+      }
+
+      if (typeof io === "function") {
+        const original = io;
+        // Wrap io so we can attach listeners to the socket kitchen.js creates.
+        window.io = function (...args) {
+          const s = original.apply(this, args);
+          setConn(s.connected ? "online" : "offline");
+          s.on("connect", () => setConn("online"));
+          s.on("disconnect", () => setConn("offline"));
+          s.on("reconnect_attempt", () => setConn("offline"));
+          s.on("reconnect", () => setConn("online"));
+          return s;
+        };
+        // Preserve any static props (io.Socket etc.)
+        Object.assign(window.io, original);
+      } else {
+        setConn("offline");
+      }
+
+      /* ---- 2. Running clock ---- */
+      const clock = document.getElementById("clock");
+      if (clock) {
+        const tick = () => {
+          const d = new Date();
+          const pad = (n) => String(n).padStart(2, "0");
+          clock.textContent =
+            `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        };
+        tick();
+        setInterval(tick, 1000);
+      }
+
+      /* ---- 3. aria-selected sync on filter tabs ---- */
+      const tabs = document.querySelectorAll(".kitchen-filters [data-status]");
+      tabs.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          tabs.forEach((b) => b.setAttribute("aria-selected", "false"));
+          btn.setAttribute("aria-selected", "true");
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

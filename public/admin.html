@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0A7C6E">
+  <title>Admin dashboard — TableTap</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;700;800&family=Alegreya:wght@500;700;800&family=Bebas+Neue&family=Merriweather:wght@400;700;900&family=BBH+Bogle&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+  <header class="topbar">
+    <!-- Hamburger Button -->
+    <button class="hamburger" id="hamburgerBtn" aria-label="Toggle menu">
+      <span></span><span></span><span></span>
+    </button>
+    
+    <a class="brand" href="/" style="margin-left: 1rem;">TABLE<span>TAP</span></a>
+    <div class="top-actions" style="margin-left: auto;">
+      <span id="staffName"></span>
+      <button class="button ghost small" id="logout" type="button">Log out</button>
+    </div>
+  </header>
+
+  <!-- Sidebar Overlay (dims background when open) -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <main class="dashboard">
+    <!-- Sidebar Drawer -->
+    <aside class="sidebar" id="adminSidebar" aria-label="Admin navigation">
+      <h2>Workspace</h2>
+      <button data-tab="overview" class="nav-item active" type="button"><span>◈</span> Overview</button>
+      <button data-tab="menu" class="nav-item" type="button"><span>☰</span> Menu &amp; categories</button>
+      <button data-tab="tables" class="nav-item" type="button"><span>▦</span> Restaurant tables</button>
+      <button data-tab="orders" class="nav-item" type="button"><span>✎</span> Orders</button>
+      <button data-tab="transactions" class="nav-item" type="button"><span>৳</span> Transactions</button>
+      <button data-tab="payment-methods" class="nav-item" type="button"><span>⚙</span> Payment Methods</button>
+    </aside>
+
+    <section class="dash-content" id="dashContent">
+      <div id="dashPanel"></div>
+    </section>
+  </main>
+
+  <div id="modalMount"></div>
+  <div id="adminToast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/admin.js"></script>
+
+  <script>
+    // Hamburger Toggle Logic
+    const hamburger = document.getElementById('hamburgerBtn');
+    const sidebar = document.getElementById('adminSidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+
+    function toggleSidebar() {
+      sidebar.classList.toggle('open');
+      overlay.classList.toggle('open');
+    }
+
+    hamburger.addEventListener('click', toggleSidebar);
+    overlay.addEventListener('click', toggleSidebar);
+
+    // Close sidebar when a tab is clicked (good for mobile)
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', () => {
+        if (window.innerWidth <= 960) toggleSidebar();
+      });
+    });
+  </script>
+</body>
+</html>

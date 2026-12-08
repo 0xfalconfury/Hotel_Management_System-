@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0A7C6E">
+  <meta name="description" content="Secure staff sign-in for TableTap — admin and kitchen portals.">
+  <title>Staff sign in — TableTap</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;700;800&family=Alegreya:wght@500;700;800&family=Bebas+Neue&family=Merriweather:wght@400;700;900&family=BBH+Bogle&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/styles.css">
+
+  <style>
+    /* Force center layout instead of split screen */
+    .auth-split {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 15% 15%, var(--teal-glow), transparent 45%),
+        radial-gradient(circle at 85% 85%, var(--amber-glow), transparent 45%),
+        var(--paper);
+      padding: 2rem 1rem;
+    }
+
+    /* Hide the left-hand brand panel */
+    .auth-brand-panel {
+      display: none !important;
+    }
+
+    /* Style the centered card */
+    .auth-form-panel {
+      display: block;
+      padding: 0;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .auth-card {
+      width: 100%;
+      padding: 2.5rem 2rem;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-xl);
+      box-shadow: var(--shadow-lg);
+      animation: auth-in 0.55s var(--ease-out) both;
+    }
+    
+    @keyframes auth-in {
+      from { opacity: 0; transform: translateY(20px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .auth-card .brand {
+      display: inline-flex;
+      margin-bottom: 1.4rem;
+    }
+
+    .auth-card .eyebrow { color: var(--orange); }
+    .auth-card h1 { font-size: 1.85rem; margin-bottom: 0.35rem; }
+    .auth-card > p { color: var(--ink-mute); font-size: 0.95rem; margin-bottom: 1.75rem; }
+
+    /* Password field */
+    .pw-field { position: relative; }
+    .pw-field input { padding-right: 3rem; }
+    .pw-toggle {
+      position: absolute; right: 0.6rem; top: 50%; transform: translateY(-50%);
+      width: 34px; height: 34px; display: grid; place-items: center;
+      border-radius: 50%; color: var(--ink-mute); font-size: 1.05rem;
+      transition: all var(--dur) var(--ease-spring); background: transparent;
+    }
+    .pw-toggle:hover { color: var(--teal-700); background: var(--surface-2); transform: translateY(-50%) scale(1.08); }
+    .pw-toggle:active { transform: translateY(-50%) scale(0.94); }
+
+    /* Loading state */
+    .button.is-loading { pointer-events: none; opacity: 0.85; }
+    .button .spinner {
+      width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .alt-portal {
+      margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px dashed var(--line-strong);
+      font-size: 0.88rem; color: var(--ink-mute); text-align: center;
+    }
+    .alt-portal a { color: var(--teal-700); font-weight: 700; transition: color var(--dur); }
+    .alt-portal a:hover { color: var(--orange); }
+  </style>
+</head>
+
+<body>
+  <main class="auth-split">
+    <!-- ========== BRAND PANEL (desktop only) ========== -->
+    <aside class="auth-brand-panel" aria-hidden="true">
+      <a class="brand" href="/">TABLE<span>TAP</span></a>
+
+      <div class="pitch">
+        <h1>Run your floor<br><em>with confidence.</em></h1>
+        <p>Live orders, menu control, table QR codes and sales — all in one dashboard built for busy restaurants.</p>
+
+        <ul class="bullets">
+          <li><span class="dot">◈</span> Live order feed from every table</li>
+          <li><span class="dot">☰</span> Menu &amp; pricing in seconds</li>
+          <li><span class="dot">▦</span> Print-ready QR codes for any table</li>
+          <li><span class="dot">৳</span> Cash, bKash, Rocket, card &amp; more</li>
+        </ul>
+      </div>
+
+      <span class="foot">TABLETAP · A SMARTER WAY TO DINE</span>
+    </aside>
+
+    <!-- ========== FORM PANEL ========== -->
+    <section class="auth-form-panel">
+      <div class="auth-card">
+        <a class="brand" href="/">TABLE<span>TAP</span></a>
+
+        <span class="eyebrow">SECURE STAFF ACCESS</span>
+        <h1 id="loginTitle">Welcome back</h1>
+        <p>Sign in to continue to your workspace.</p>
+
+        <form id="loginForm" novalidate>
+          <label>
+            Username
+            <input
+              name="username"
+              autocomplete="username"
+              autocapitalize="off"
+              spellcheck="false"
+              required
+              inputmode="text"
+            >
+          </label>
+
+          <label>
+            Password
+            <span class="pw-field">
+              <input
+                name="password"
+                id="passwordInput"
+                type="password"
+                autocomplete="current-password"
+                required
+              >
+              <button
+                type="button"
+                class="pw-toggle"
+                id="pwToggle"
+                aria-label="Show password"
+                aria-pressed="false"
+              >👁</button>
+            </span>
+          </label>
+
+          <button class="button full" type="submit" id="loginSubmit">
+            <span id="loginBtnLabel">Sign in</span>
+            <span aria-hidden="true">↗</span>
+          </button>
+
+          <p id="loginError" class="error" role="alert"></p>
+        </form>
+
+        <div class="alt-portal" id="altPortal">
+          <a class="back-link" href="/" style="margin-right:0.75rem;">← Back to portals</a>
+          <span id="altPortalLink"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/login.js"></script>
+
+  <!-- Additive enhancers — login.js is untouched and remains the source of truth -->
+  <script>
+    (function () {
+      /* ---- 1. Role-aware copy (login.js already does the title; we mirror it
+               into the alt-portal switcher so users can hop between roles). ---- */
+      const role = new URLSearchParams(location.search).get("role");
+      const altLink = document.getElementById("altPortalLink");
+      const other = role === "kitchen" ? "admin" : "kitchen";
+      if (altLink) {
+        altLink.innerHTML =
+          `Not a ${role === "kitchen" ? "kitchen" : "admin"}? ` +
+          `<a href="/login.html?role=${other}">Sign in as ${other} →</a>`;
+      }
+
+      /* ---- 2. Password visibility toggle ---- */
+      const pw = document.getElementById("passwordInput");
+      const toggle = document.getElementById("pwToggle");
+      if (pw && toggle) {
+        toggle.addEventListener("click", () => {
+          const showing = pw.type === "text";
+          pw.type = showing ? "password" : "text";
+          toggle.setAttribute("aria-pressed", String(!showing));
+          toggle.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+          toggle.textContent = showing ? "👁" : "🙈";
+        });
+      }
+
+      /* ---- 3. Busy state on submit — purely cosmetic. The actual fetch
+                still lives in login.js. We reset the button if a redirect
+                doesn't happen (e.g. wrong password). ---- */
+      const form = document.getElementById("loginForm");
+      const submit = document.getElementById("loginSubmit");
+      const label = document.getElementById("loginBtnLabel");
+      if (form && submit && label) {
+        form.addEventListener("submit", () => {
+          submit.classList.add("is-loading");
+          submit.disabled = true;
+          label.innerHTML = `<span class="spinner"></span> Signing in…`;
+          setTimeout(() => {
+            submit.classList.remove("is-loading");
+            submit.disabled = false;
+            label.textContent = "Sign in";
+          }, 4000);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0A7C6E">
+  <meta name="description" content="TableTap — scan, order, and track your food live from your table.">
+  <title>TableTap — Scan. Order. Enjoy.</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;700;800&family=Alegreya:wght@500;700;800&family=Bebas+Neue&family=Merriweather:wght@400;700;900&family=BBH+Bogle&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+  <!-- ============================== TOP BAR ============================== -->
+  <header class="topbar">
+    <a class="brand" href="/">TABLE<span>TAP</span></a>
+    <span class="tagline">SCAN · ORDER · ENJOY</span>
+    <button id="cartButton" class="button small hidden" aria-label="Open cart">
+      <span>Cart</span> <b id="cartCount">0</b>
+    </button>
+  </header>
+
+  <!-- ============================== SHELL ============================== -->
+  <main id="app" class="shell">
+
+    <!-- ========== LANDING HERO ========== -->
+    <section class="hero" id="hero">
+      <span class="eyebrow">SMART RESTAURANT SYSTEM</span>
+      <h1>Your table.<br><em>Your order.</em></h1>
+      <p>
+        Skip the wait. Scan, tap, and your food is on its way — live-tracked
+        from kitchen to table.
+      </p>
+      <div class="hero-cta">
+        <button class="button" id="browseMenuBtn">Browse the menu <span>↗</span></button>
+        <a class="button ghost" href="#portals">Staff portals</a>
+      </div>
+    </section>
+
+    <!-- ========== PORTAL CARDS ========== -->
+    <section class="portal-grid" id="portals">
+      <a class="portal-card" href="/login.html?role=admin">
+        <span class="portal-icon">⌘</span>
+        <h2>Admin portal</h2>
+        <p>Manage menus, tables, transactions and sales.</p>
+        <span class="card-link">Staff sign in <span>↗</span></span>
+      </a>
+
+      <a class="portal-card" href="/login.html?role=kitchen">
+        <span class="portal-icon">♨</span>
+        <h2>Kitchen portal</h2>
+        <p>Receive live orders and update preparation status.</p>
+        <span class="card-link">Kitchen sign in <span>↗</span></span>
+      </a>
+    </section>
+
+    <!-- ========== CUSTOMER MENU ========== -->
+    <section id="customer" class="menu-section hidden">
+      <!-- Live order status bar -->
+      <div id="statusBar" class="status-bar hidden" aria-live="polite"></div>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">FRESH FROM OUR KITCHEN</span>
+          <h2 id="tableTitle">Our menu</h2>
+        </div>
+        <span class="live-pill">● LIVE MENU</span>
+      </div>
+
+      <div class="filters" id="categoryFilters"></div>
+      <div class="menu-grid" id="menuGrid"></div>
+
+      <!-- Cart / order panel -->
+      <div id="orderPanel" class="order-panel hidden"></div>
+      <div id="toast" class="toast" role="status"></div>
+    </section>
+  </main>
+
+  <!-- ============================== FOOTER ============================== -->
+  <footer>
+    TABLETAP <span>·</span> A smarter way to dine
+  </footer>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
